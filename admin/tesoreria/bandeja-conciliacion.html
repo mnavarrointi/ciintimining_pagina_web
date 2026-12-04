@@ -1157,6 +1157,7 @@
               </label>
 
               <select id="transferType">
+                <option value="GIRO_RECHAZADO">Giro rechazado / devolución en la misma cuenta</option>
 
                 <option value="MISMA_EMPRESA_MISMA_MONEDA">
                   Entre cuentas propias — misma empresa y moneda
@@ -1887,6 +1888,8 @@
   ) {
 
     const mapa = {
+
+      GIRO_RECHAZADO: "Giro rechazado / devolución",
 
       MISMA_EMPRESA_MISMA_MONEDA:
         "Entre cuentas propias",
@@ -4522,7 +4525,12 @@
       );
 
 
-    if (
+    if (tipo === "GIRO_RECHAZADO") {
+      descripcion.textContent = "Empareja una salida rechazada y su devolución en la misma cuenta, por igual valor y moneda. La devolución puede ser del mismo día o de cualquier día posterior, incluso de otro mes. Debes seleccionar ambos movimientos.";
+      intermediaryField.style.display = "none";
+      rateField.style.display = "none";
+    }
+    else if (
       tipo ===
       "MISMA_EMPRESA_MISMA_MONEDA"
     ) {
@@ -4651,8 +4659,7 @@
       cuentasDisponibles
         .filter(
           cuenta =>
-            cuenta.id !==
-            cuentaActual.id
+            (tipo === "GIRO_RECHAZADO" ? cuenta.id === cuentaActual.id : cuenta.id !== cuentaActual.id)
             &&
             cuenta.conciliacion_habilitada !==
             false
@@ -4768,8 +4775,12 @@
       }
     );
 
+    if (tipo === "GIRO_RECHAZADO") {
+      transferCounterAccount.value = cuentaActual.id;
+      actualizarEmpresaContraparte();
+    }
+    transferCounterAccount.disabled = tipo === "GIRO_RECHAZADO";
   }
-
 
   async function buscarContrapartesTransferencia() {
 
@@ -4881,6 +4892,12 @@
     const tipo =
       transferType.value;
 
+
+    const mismaCuenta = candidato.cuenta_bancaria_id === movimientoSeleccionado.cuenta_bancaria_id;
+    if (tipo === "GIRO_RECHAZADO") {
+      return mismaCuenta && candidato.misma_moneda && candidato.mismo_valor;
+    }
+    if (mismaCuenta) return false;
 
     if (
       tipo ===
@@ -5950,6 +5967,10 @@
           transferType.value;
 
 
+        if (tipoTransferencia === "GIRO_RECHAZADO" && !transferenciaContraparteSeleccionada) {
+          throw new Error("Debes seleccionar la salida o devolución bancaria para emparejar ambos movimientos.");
+        }
+
         const intermediarioId =
           document
             .getElementById(
@@ -6027,11 +6048,10 @@
                   null,
 
                 p_intermediario_beneficiario_id:
-                  intermediarioId ||
-                  null,
+                  tipoTransferencia === "GIRO_RECHAZADO" ? null : (intermediarioId || null),
 
                 p_tasa_cambio:
-                  tasa,
+                  tipoTransferencia === "GIRO_RECHAZADO" ? null : tasa,
 
                 p_comentario:
                   comentarioNoOperativo ||
