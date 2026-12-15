@@ -2388,6 +2388,7 @@
           numero,
           fecha_movimiento,
           fecha_valor,
+          cuenta_bancaria_id,
           descripcion_original,
           referencia,
           naturaleza,
@@ -4873,7 +4874,9 @@
 
 
       empty.textContent =
-        "No fue posible buscar contrapartes automáticamente. Puedes seleccionar manualmente la cuenta contraparte.";
+        transferType.value === "GIRO_RECHAZADO"
+          ? "No fue posible buscar la devolución. Vuelve a intentar antes de conciliar."
+          : "No fue posible buscar contrapartes automáticamente. Puedes seleccionar manualmente la cuenta contraparte.";
 
 
     } finally {
@@ -4894,7 +4897,8 @@
       transferType.value;
 
 
-    const mismaCuenta = candidato.cuenta_bancaria_id === movimientoSeleccionado.cuenta_bancaria_id;
+    const cuentaActualId = movimientoSeleccionado.cuenta_bancaria_id || movimientoSeleccionado.cuentas_bancarias?.id;
+    const mismaCuenta = candidato.cuenta_bancaria_id === cuentaActualId;
     if (tipo === "GIRO_RECHAZADO") {
       return mismaCuenta && candidato.misma_moneda && candidato.mismo_valor;
     }
@@ -4990,17 +4994,13 @@
       0
     ) {
 
-      empty.style.display =
-        "block";
-
+      empty.textContent = transferType.value === "GIRO_RECHAZADO"
+        ? "No hay una devolución pendiente por el mismo valor y moneda en esta cuenta. Debes cargar ambos movimientos para conciliarlos."
+        : "No encontramos todavía la otra cara bancaria. Puedes seleccionar la cuenta contraparte y registrar la transferencia pendiente.";
+      empty.style.display = "block";
       return;
-
     }
-
-
-    empty.style.display =
-      "none";
-
+    empty.style.display = "none";
 
     compatibles.forEach(
       candidato => {
