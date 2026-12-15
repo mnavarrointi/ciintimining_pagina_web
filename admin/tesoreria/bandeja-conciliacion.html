@@ -901,6 +901,7 @@
 
             <option value="PAGO_EGRESO">OPEX</option>
             <option value="TRANSFERENCIA">Transacciones entre cuentas</option>
+            <option value="PAGO_RECHAZADO">Pago rechazado</option>
             <option value="TRANSFERENCIA_NO_OPERATIVA">Transferencias no operativas</option>
             <option value="GASTO_BANCARIO">Gastos bancarios</option>
             <option value="GMF">GMF / impuestos bancarios</option>
@@ -4164,8 +4165,7 @@
 
 
         const esTransferenciaInterna =
-          clasificacion ===
-          "TRANSFERENCIA";
+          ["TRANSFERENCIA", "PAGO_RECHAZADO"].includes(clasificacion);
 
 
         const esTransferenciaNoOperativa =
@@ -4482,8 +4482,9 @@
       direccion;
 
 
-    transferType.value =
-      "MISMA_EMPRESA_MISMA_MONEDA";
+    transferType.value = explainClassification.value === "PAGO_RECHAZADO"
+      ? "GIRO_RECHAZADO" : "MISMA_EMPRESA_MISMA_MONEDA";
+    transferType.disabled = explainClassification.value === "PAGO_RECHAZADO";
 
 
     actualizarConfiguracionTipoTransferencia();
@@ -5834,8 +5835,8 @@
     }
 
 
-    const clasificacion =
-      explainClassification.value;
+    const clasificacion = explainClassification.value === "PAGO_RECHAZADO"
+      ? "TRANSFERENCIA" : explainClassification.value;
 
 
     const comentario =
