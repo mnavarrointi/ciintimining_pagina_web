@@ -3035,7 +3035,22 @@
         ?.tipo_resolucion;
 
 
-    if (
+    if (tipoResolucion === "PAGO_AGRUPADO") {
+      const titulo = document.createElement("strong");
+      titulo.textContent = "✓ Pago conjunto — solicitud " + conciliacion.criterio.solicitud_numero;
+      div.appendChild(titulo);
+      for (const item of conciliacion.criterio.items || []) {
+        const detalle = document.createElement("div");
+        detalle.style.marginTop = "8px";
+        detalle.textContent = item.concepto + ": " + formatearValor(item.valor, movimientoBanco.moneda);
+        div.appendChild(detalle);
+      }
+      const total = document.createElement("div");
+      total.style.marginTop = "12px";
+      total.textContent = "Total conciliado: " + formatearValor(movimientoBanco.valor, movimientoBanco.moneda) + " · OPEX";
+      div.appendChild(total);
+    }
+    else if (
       tipoResolucion ===
       "TRANSFERENCIA_INTERNA"
     ) {
