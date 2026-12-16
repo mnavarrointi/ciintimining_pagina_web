@@ -124,7 +124,20 @@
   function cuentasFiltradas(){const list=cuentasActivas();return groupFilter.value?list.filter(c=>c.grupo_conciliacion===groupFilter.value):list}
   function llenarSelectorManual(lista){manualAccountSelect.innerHTML='<option value="">Seleccionar cuenta</option>';lista.forEach(c=>{const o=document.createElement("option");o.value=c.id;o.textContent=`${c.empresas?.nombre_corto||""} · ${c.banco} · ${c.moneda} · ${c.numero_mask||"Sin número"}`;manualAccountSelect.appendChild(o)})}
 
-  function cuentaPorNumero(banco,numero){const target=digitosSinCerosIniciales(numero);return cuentasActivas().find(c=>normalizarTexto(c.banco)===normalizarTexto(banco)&&digitosSinCerosIniciales(c.numero_mask)===target)||null}
+  function cuentaPorNumero(banco,numero){
+    const target=digitosSinCerosIniciales(numero);
+    const bancoNormalizado=normalizarTexto(banco);
+    const cuentas=cuentasActivas();
+    const exacta=cuentas.find(c=>normalizarTexto(c.banco)===bancoNormalizado&&digitosSinCerosIniciales(c.numero_mask)===target);
+    if(exacta)return exacta;
+    // Mismo fondo y titular, equivalencia validada con extracto mensual de noviembre.
+    if(bancoNormalizado===normalizarTexto("Fondo Casa de Bolsa")&&target==="2500301011980"){
+      return cuentas.find(c=>c.id==="38a5c66f-b256-4303-bece-b9bce54f4db5"
+        &&normalizarTexto(c.banco)===bancoNormalizado&&c.moneda==="COP"
+        &&digitosSinCerosIniciales(c.numero_mask)==="250670009229")||null;
+    }
+    return null;
+  }
   function cuentaPorBancoMoneda(banco,moneda){const cand=cuentasActivas().filter(c=>normalizarTexto(c.banco)===normalizarTexto(banco)&&c.moneda===moneda);return cand.length===1?cand[0]:null}
   function cuentaDaviviendaPorNombre(name){const n=normalizarTexto(name),cand=cuentasActivas().filter(c=>normalizarTexto(c.banco)==="DAVIVIENDA");if(n.includes("CORRIENTE"))return cand.find(c=>normalizarTexto(c.tipo_cuenta)==="CORRIENTE")||null;if(n.includes("AHORROS"))return cand.find(c=>normalizarTexto(c.tipo_cuenta)==="AHORROS")||null;return cand.length===1?cand[0]:null}
 
