@@ -2684,6 +2684,7 @@
 
   function exportPatrimonialMovements() {
     const isSettlement=p=>p.tipo==="BANCO_BALANCE"||p.tipo==="CANCELA_CXC";
+    const isMaterialPayment=p=>p.tipo==="BANCO_PAGO_MATERIAL"||p.tipo==="AMORTIZA_MATERIAL";
     const settlementProvider=p=>String(p.exportacion||"").replace(/^Liquidación /,"").split(" · ")[0]||"Proveedor";
     const attributes=p=>p.tipo==="BANCO_COMPRA_CONTADO"||p.tipo==="ALTA_INVENTARIO_CONTADO"?{
       naturaleza_patrimonial:"EXPORTACION",
@@ -2694,6 +2695,10 @@
     }:p.tipo.endsWith("_PROVEEDOR")?{
       naturaleza_patrimonial:"TRANSFERENCIA_INTERNA",pareja_transferencia_id:"liquidacion-proveedor:"+p.exportacion,
       concepto_detalle:p.nombre,beneficiario_nombre:settlementProvider(p),banco_nombre:p.tipo==="BANCO_PROVEEDOR"?"Pago bancario "+settlementProvider(p):"Balance · Liquidación "+settlementProvider(p)
+    }:isMaterialPayment(p)?{
+      naturaleza_patrimonial:"TRANSFERENCIA_INTERNA",
+      pareja_transferencia_id:"material-credito:"+p.id.replace(/^(PAGO_MATERIAL|AMORTIZA_MATERIAL):/,""),
+      exportacion_referencia:p.exportacion,concepto_detalle:p.nombre
     }:isSettlement(p)?{
       naturaleza_patrimonial:"TRANSFERENCIA_INTERNA",
       pareja_transferencia_id:"refinery-settlement:"+p.id.replace(/^(BANCO_BALANCE|CANCELA_CXC):/,""),
@@ -2715,7 +2720,7 @@
         id,...attributes(p),
         moneda:p.moneda,valor_original:Math.abs(Number(p.valor)),
         tipo_movimiento:Number(p.valor)>=0?"CREDITO":"DEBITO",
-        banco_nombre:p.tipo==="ALTA_INVENTARIO_CONTADO"?"Inventario · compra de oro al contado":p.tipo==="BANCO_COMPRA_CONTADO"?"Pago bancario · compra de material":p.tipo.endsWith("_PROVEEDOR")?(p.tipo==="BANCO_PROVEEDOR"?"Pago bancario "+settlementProvider(p):p.tipo==="AJUSTE_PROVEEDOR"?"Balance · Ajuste cuentas "+settlementProvider(p):"Balance · Liquidación "+settlementProvider(p)):p.movimiento_bancario_id?"Ingreso bancario · refinería":p.tipo==="INVENTARIO"?"Inventario · salida por exportación":p.tipo==="COSTO"?"Cuentas por pagar · costos de exportación":"Cuentas por cobrar · refinería",
+        banco_nombre:p.tipo==="ALTA_INVENTARIO_CONTADO"?"Inventario · compra de oro al contado":p.tipo==="BANCO_COMPRA_CONTADO"?"Pago bancario · compra de material":p.tipo.endsWith("_PROVEEDOR")?(p.tipo==="BANCO_PROVEEDOR"?"Pago bancario "+settlementProvider(p):p.tipo==="AJUSTE_PROVEEDOR"?"Balance · Ajuste cuentas "+settlementProvider(p):"Balance · Liquidación "+settlementProvider(p)):p.tipo==="BANCO_PAGO_MATERIAL"?"Pago bancario · proveedor de material":p.tipo==="AMORTIZA_MATERIAL"?"Cuentas por pagar · material":p.movimiento_bancario_id?"Ingreso bancario · refinería":p.tipo==="INVENTARIO"?"Inventario · salida por exportación":p.tipo==="COSTO"?"Cuentas por pagar · costos de exportación":"Cuentas por cobrar · refinería",
         beneficiario_nombre:p.tipo.endsWith("_PROVEEDOR")?settlementProvider(p):p.exportacion
       });
       seen.add(id);
